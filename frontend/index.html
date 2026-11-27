@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripCraft: AI-powered travel planning agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div>
+      <p class="wordmark">TripCraft</p>
+      <p class="tagline">An AI-powered travel planning agent, built for real Indian roads, trains and weather.</p>
+    </div>
+    <button type="button" class="btn ghost top-cta" id="btn-surprise">Surprise me</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="showcase" aria-label="Featured places">
+    <div class="carousel" id="carousel">
+      <div class="carousel-slides" id="carousel-slides"></div>
+      <div class="carousel-caption">
+        <p class="kicker" id="carousel-kicker">Featured trip</p>
+        <h2 id="carousel-title">Jaipur</h2>
+        <p id="carousel-blurb"></p>
+        <button type="button" class="btn primary carousel-plan" id="carousel-plan">Plan this trip</button>
+      </div>
+      <button type="button" class="carousel-arrow left" id="carousel-prev" aria-label="Previous place">&#8249;</button>
+      <button type="button" class="carousel-arrow right" id="carousel-next" aria-label="Next place">&#8250;</button>
+      <div class="carousel-dots" id="carousel-dots"></div>
+    </div>
+  </section>
+
+  <section class="intro">
+    <h1>Plan a trip that fits the day, not just the destination.</h1>
+    <p class="intro-text">Tell TripCraft where you are starting from and where you want to go. It orders the stops by distance, checks the rain, works out the trains and buses, and adds up the money honestly. No bookings, no live prices pretending to be certain, just a plan you can actually follow.</p>
+    <div class="example-row">
+      <button type="button" class="btn ghost" id="btn-jaipur">Use the Jaipur example</button>
+      <button type="button" class="btn ghost" id="btn-varanasi">Use the Varanasi example</button>
+      <span class="hint">Both examples use the verified corridors from the project report.</span>
+    </div>
+  </section>
+
+  <section class="destinations" aria-label="Choose a destination">
+    <div class="dest-head">
+      <h2>Where to next?</h2>
+      <p>Tap a place to plan it. Every card is a real city in the planner, with real stops inside.</p>
+    </div>
+    <div class="dest-grid" id="dest-grid">
+      <p class="small" id="dest-loading">Loading places...</p>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="planner">
+      <h2>Your trip</h2>
+      <form id="plan-form">
+        <label>Starting from
+          <select id="origin" name="origin"></select>
+        </label>
+        <label>Going to
+          <select id="destination" name="destination"></select>
+        </label>
+        <label>Start date
+          <input type="date" id="start-date" name="start_date" required>
+        </label>
+        <div class="row">
+          <label>Days
+            <input type="number" id="days" name="days" min="1" max="5" value="3">
+          </label>
+          <label>Travellers
+            <input type="number" id="travellers" name="travellers" min="1" max="10" value="2">
+          </label>
+        </div>
+        <label>Budget tier
+          <select id="tier" name="tier">
+            <option>Backpacker</option>
+            <option selected>Comfort</option>
+            <option>Premium</option>
+          </select>
+        </label>
+        <label>Pace
+          <select id="pace" name="pace">
+            <option>Relaxed</option>
+            <option selected>Balanced</option>
+            <option>Packed</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>What do you like?</legend>
+          <div class="checks" id="interests">
+            <label><input type="checkbox" value="heritage" checked> Heritage</label>
+            <label><input type="checkbox" value="museum"> Museums</label>
+            <label><input type="checkbox" value="food" checked> Food</label>
+            <label><input type="checkbox" value="spiritual"> Spiritual</label>
+            <label><input type="checkbox" value="nature"> Nature</label>
+            <label><input type="checkbox" value="shopping"> Shopping</label>
+          </div>
+        </fieldset>
+        <label class="check-line"><input type="checkbox" id="simulate-rain"> Simulate rain, to test the rain plan</label>
+        <button type="submit" class="btn primary" id="plan-btn">Plan my trip</button>
+        <p class="status" id="status" role="status"></p>
+      </form>
+      <div class="report-box">
+        <h3>From the project report</h3>
+        <p>Transit Score <strong>95.2%</strong> &middot; Route Score <strong>96.2%</strong> &middot; Rain adaptation <strong>97.8%</strong> &middot; Planning latency <strong>2.44 s</strong></p>
+        <p class="small">These are evaluation figures from the TripCraft report, not live claims about this run. This page shows the live latency of each plan below.</p>
+      </div>
+    </aside>
+
+    <section class="results" id="results" aria-live="polite">
+      <div class="empty" id="empty-state">
+        <p class="empty-title">No plan yet.</p>
+        <p>Fill in the form and press Plan my trip, or try one of the examples above. The map, the days, the trains and the budget will appear here.</p>
+      </div>
+      <div id="plan-output" hidden>
+        <div class="hero" id="hero">
+          <img id="hero-img" alt="" hidden>
+          <div class="hero-fallback" id="hero-fallback" hidden></div>
+          <div class="hero-text">
+            <p class="kicker" id="hero-kicker"></p>
+            <h2 id="hero-title"></h2>
+            <p id="hero-blurb"></p>
+          </div>
+        </div>
+        <div class="meta-strip" id="meta-strip"></div>
+        <div class="weather-strip" id="weather-strip"></div>
+        <h3>Getting there</h3>
+        <p class="small">Fares below are nominal estimates from the report or the planner. TripCraft does not book tickets, and times for routes other than the verified corridors are estimates, not a timetable.</p>
+        <div class="transport-grid" id="transport-grid"></div>
+        <h3>Budget</h3>
+        <div class="budget" id="budget"></div>
+        <h3>The map</h3>
+        <div id="map"></div>
+        <p class="small" id="route-source"></p>
+        <h3>Day by day</h3>
+        <div id="days"></div>
+        <div class="revise">
+          <h3>Change the plan</h3>
+          <p class="small">Try: slower pace, faster pace, more food, add museum, swap Amber Fort, rain on, rain off.</p>
+          <div class="revise-row">
+            <input type="text" id="revise-input" placeholder="e.g. slower pace, or swap Hawa Mahal">
+            <button type="button" class="btn primary" id="revise-btn">Revise</button>
+          </div>
+          <p class="status" id="revise-status"></p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="btn-print">Print itinerary</button>
+          <button type="button" class="btn ghost" id="btn-copy">Copy summary</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
